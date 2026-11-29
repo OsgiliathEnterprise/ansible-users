@@ -1,7 +1,7 @@
 .idea
 **/__pycache__
 .cache
-dist
+dist/
 .tox/
 .poetry/
 .ansible

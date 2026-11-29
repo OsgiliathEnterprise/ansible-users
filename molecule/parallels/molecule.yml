@@ -9,6 +9,17 @@ driver:
   name: vagrant
   provider:
     name: parallels
+  # Molecule does not merge lists: override with the full option set.
+  # These become ansible_ssh_common_args in the generated inventory, which
+  # the ssh plugin appends AFTER [ssh_connection] ssh_args from the cfg.
+  ssh_connection_options:
+    - '-o UserKnownHostsFile=/dev/null'
+    - '-o ControlMaster=auto'
+    - '-o ControlPersist=1600s'
+    - '-o ForwardX11=no'
+    - '-o LogLevel=ERROR'
+    - '-o IdentitiesOnly=yes'
+    - '-o StrictHostKeyChecking=no'
 platforms:
   - name: users.osgiliath.test
     box: ${TESTBOX:-bento/fedora-41}
@@ -17,10 +28,8 @@ platforms:
       memory: 2048
     interfaces:
       - type: dhcp
-        # ip: "192.168.56.5"
         auto_config: true
         network_name: private_network
-        # virtualbox__intnet: "internalnetwork"
     provider_raw_config_args:
       - "customize ['set', :id, '--device-add', 'hdd', '--size', '840']"
     groups:
@@ -34,12 +43,8 @@ provisioner:
   config_options:
     defaults:
       remote_tmp: /tmp
-#  config_options:
-#    defaults:
-#      forks: 20
-#   ssh_connection:
-#     pipelining: true
-#      ssh_args: -o ControlMaster=auto -o ControlPersist=6000s
+    ssh_connection:
+      pipelining: true
 verifier:
   name: testinfra
   env:
