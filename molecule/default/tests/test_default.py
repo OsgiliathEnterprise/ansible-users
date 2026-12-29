@@ -12,10 +12,14 @@ def test_user_exists(host):
 
 
 def test_user_mail_exists(host):
-    command = r"""set -o pipefail && echo '123ADMin'| \
-    kinit admin > /dev/null && \
-    ipa user-find cmordant | \
-    grep -c ' Email address: cmordant@osgiliath.test'"""
+    inv_host = host.ansible.get_variables()["inventory_hostname"]
+    domain = inv_host.split(".", 1)[1]
+    command = (
+        r"""set -o pipefail && echo '123ADMin'| """
+        r"""kinit admin > /dev/null && """
+        r"""ipa user-find cmordant | """
+        f"""grep -c ' Email address: cmordant@{domain}'"""
+    )
     with host.sudo():
         cmd = host.run(command)
     assert '1' in cmd.stdout

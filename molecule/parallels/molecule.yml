@@ -22,7 +22,7 @@ driver:
     - '-o IdentitiesOnly=yes'
     - '-o StrictHostKeyChecking=no'
 platforms:
-  - name: users.osgiliath.test
+  - name: users.${MOLECULE_DOMAIN:-users.test}
     box: ${TESTBOX:-bento/fedora-41}
     provider_options:
       cpus: 2
@@ -39,8 +39,7 @@ provisioner:
   name: ansible
   env:
     ANSIBLE_COLLECTIONS_PATH: "${MOLECULE_PROJECT_DIRECTORY}/../community-collections:${HOME}/.ansible/collections:/usr/share/ansible/collections"
-  options:
-    vvv: True
+    ANSIBLE_VERBOSITY: 2
   config_options:
     defaults:
       remote_tmp: /tmp
