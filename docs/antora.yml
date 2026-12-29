@@ -1,0 +1,11 @@
+name: users
+title: Directory Users & Groups
+version: ~
+nav:
+  - modules/ROOT/nav.adoc
+asciidoc:
+  attributes:
+    page-story-phase: configure
+    page-story-order: '22'
+    page-story-step: '2.3'
+    page-role-name: tcharl.ansible_users

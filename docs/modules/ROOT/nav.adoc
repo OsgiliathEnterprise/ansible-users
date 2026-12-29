@@ -1,0 +1,9 @@
+* xref:index.adoc[Overview (Why · What · How)]
+* xref:toc.adoc[Table of Contents]
+* Why
+** xref:why/explanation/single-directory-identity.adoc[Single Fleet Identity & Privileged Groups]
+* What
+** xref:what/explanation/ipa-users-and-groups-reconciliation.adoc[FreeIPA User, Service Account & Group Reconciliation]
+* How
+** xref:how/how-to/manage-users-groups-and-ssh-keys-admin.adoc[Manage Users, Groups & SSH Keys]
+** xref:how/reference/role-variables.adoc[Role Variables Reference]

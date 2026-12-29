@@ -1,0 +1,16 @@
+= Single Fleet Identity, Service Accounts & Privileged Groups
+:description: Why Osgiliath separates the break-glass local bootstrap user from centralized FreeIPA directory accounts and POSIX privilege groups.
+:keywords: freeipa centralized users, freeipa wheel sudo, freeipa docker libvirt groups, break-glass local user vs freeipa, tcharl.ansible_users
+
+[.lead]
+Osgiliath deliberately separates **Phase-1 emergency access** (`tcharl.ansible_localuser` on the bare-metal hypervisor) from **Phase-2 daily operator and service identities** (`tcharl.ansible_users` in FreeIPA).
+
+== Why Manage Identities in FreeIPA Instead of Per-Host Users?
+
+* **Consistent UIDs/GIDs for Kerberos NFSv4 (`sec=krb5p`):** Shared storage volumes mounted across `host` and Kubernetes worker nodes rely on identical POSIX identities and valid Kerberos principals (`<ipa-user>@<REALM>`). Centralizing accounts in FreeIPA guarantees zero UID/GID collisions across machines.
+* **Centralized revocation & SSH key distribution:** Because xref:fail2ban::index.adoc[`tcharl.fail2ban`] disables password-based SSH logins (`PasswordAuthentication no`) across the fleet, SSSD fetches each user's authorized SSH public keys directly from LDAP. Rotating a key or disabling an account on `idm` takes effect across every enrolled host without touching individual machines.
+* **Role-based host privileges via POSIX groups:** Declaring `wheel`, `docker`, and `libvirt` in `ipa_users_group_list` lets SSSD project group memberships onto enrolled hosts:
+  ** `wheel` grants `sudo` administrative elevation on Fedora/RHEL machines.
+  ** `docker` grants non-root access to the Docker engine socket on container hosts (such as `host` and `rpi3`).
+  ** `libvirt` grants hypervisor management access (`virsh`, Cockpit virtual machines, remote `qemu+ssh://`) on `host`.
+* **Non-clobbering password lifecycle (`on_create`):** Operators change their bootstrap password on first login. Defaulting `update_password` to `on_create` ensures subsequent Ansible converges reconcile group memberships without resetting personal passwords back to the vaulted bootstrap secret.

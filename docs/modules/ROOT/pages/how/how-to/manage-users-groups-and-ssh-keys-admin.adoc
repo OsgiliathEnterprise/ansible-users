@@ -1,0 +1,89 @@
+= Manage FreeIPA Users, Service Accounts, Groups & SSH Keys
+:page-persona: admin
+:description: How to declare FreeIPA human users, technical service accounts, and privileged groups (wheel, docker, libvirt) with tcharl.ansible_users and attach SSH keys.
+:keywords: add freeipa user ansible, ipa_users_user_list wheel docker libvirt, ipa user-mod sshpubkey, freeipa service account, tcharl.ansible_users
+
+[.lead]
+This operator guide shows how to declare directory groups, human operator accounts, and technical service accounts in `ipaservers` inventory variables, apply them with `tcharl.ansible_users`, and register SSH public keys for direct passwordless login across enrolled hosts.
+
+== Prerequisites
+
+* xref:freeipa-server::index.adoc[`tcharl.freeipa_server`] is deployed on `idm` (`ipaservers`).
+* Initial user passwords and `company_realm_password` are stored in Ansible Vault (`ansible/.vault_pass.txt`).
+
+== Steps
+
+=== 1. Declare Groups and Users in `group_vars/ipaservers/vars.yml`
+
+Edit `ansible/inventories/configure-vms/group_vars/ipaservers/vars.yml` to declare privileged POSIX groups (`wheel`, `docker`, `libvirt`), human operators, and any technical service accounts:
+
+[source,yaml]
+----
+ipa_users_group_list:
+  - name: wheel
+  - name: docker
+  - name: libvirt
+  - name: operators
+
+ipa_users_user_list:
+  # Human platform administrator
+  - name: <ipa-user>
+    first: "<First>"
+    last: "<Last>"
+    mail: "<contact-email>"
+    pwd: "{{ vault_ipa_user_initial_password }}"
+    password_policy: on_create
+    group: operators
+    groups:
+      - wheel
+      - docker
+      - libvirt
+
+  # Headless technical / automation account (first/last default to 'technical' / 'account')
+  - name: ci-automation
+    pwd: "{{ vault_ci_service_password }}"
+    password_policy: on_create
+    passwordexpiration: "2030-12-31 23:59:59"
+    groups:
+      - docker
+----
+
+=== 2. Apply the Directory Configuration
+
+Run the `osgiliath-configure.yml` playbook from `ansible/`:
+
+[source,bash]
+----
+ansible-playbook -i inventories/configure-vms osgiliath-configure.yml --vault-password-file .vault_pass.txt -K
+----
+
+=== 3. Attach an SSH Public Key for Direct Fleet Login
+
+Because xref:fail2ban::index.adoc[`tcharl.fail2ban`] disables SSH password logins (`PasswordAuthentication no`), register each operator's SSH public key in FreeIPA so SSSD exposes it to `sshd` on every enrolled machine:
+
+[source,bash]
+----
+kdestroy
+kinit admin
+ipa user-mod <ipa-user> --sshpubkey="$(cat ~/.ssh/id_osgiliath.pub)"
+----
+
+[TIP]
+====
+On a user's first interactive login (via `su - <ipa-user>` or `kinit <ipa-user>`), FreeIPA prompts for an immediate password change. Once changed, `password_policy: on_create` preserves the user-chosen password across future Ansible runs. For end-user `su`, `kinit`, and `sudo` usage, see xref:securehost::how/how-to/authenticate-and-elevate-privileges-user.adoc[Authenticate and Elevate Privileges with FreeIPA].
+====
+
+== Verification
+
+On `idm` or any host enrolled via xref:securehost::index.adoc[`tcharl.ansible_securehost`], verify the directory record and resolved POSIX groups:
+
+[source,bash]
+----
+kinit admin
+ipa user-show <ipa-user> --all
+id <ipa-user>
+----
+
+Confirm `ipa user-show` lists the expected member groups (`wheel`, `docker`, `libvirt`) and `ipasshpubkey`, and `id <ipa-user>` resolves the FreeIPA UID/GID and group list via SSSD.
+
+If `sudo` reports that `<ipa-user>` is not in the sudoers file, add `wheel` under `groups:` for that user in `ansible/inventories/configure-vms/group_vars/ipaservers/vars.yml` and re-run the `install freeipa roles` play, then verify `id <ipa-user>`.

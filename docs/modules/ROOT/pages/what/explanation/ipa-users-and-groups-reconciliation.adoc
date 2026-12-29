@@ -1,0 +1,24 @@
+= FreeIPA User, Service Account & Group Reconciliation Architecture
+:description: How tcharl.ansible_users reconciles ipa_users_group_list and ipa_users_user_list directly against the FreeIPA server API on ipaservers.
+:keywords: freeipa.ansible_freeipa.ipauser, freeipa.ansible_freeipa.ipagroup, ipaapi_context server, technical service account freeipa, tcharl.ansible_users
+
+[.lead]
+`tcharl.ansible_users` executes on hosts in `idm_group` (`ipaservers`) and drives `freeipa.ansible_freeipa` modules locally against the IPA server context (`ipaapi_context: server`).
+
+image::architecture.svg[tcharl.ansible_users execution architecture on ipaservers]
+
+== Execution Flow (`tasks/`)
+
+1. **Python & IPA bindings (`tasks/prereq.yml`, `tasks/requirements.yml`):**
+   * Ensures `python3-pip` and `python3-ipapython` are installed on the `idm` server.
+   * When `standalone_role: true` (for example in isolated Molecule runs), imports xref:freeipa-server::index.adoc[`tcharl.freeipa_server`] first so the FreeIPA directory is guaranteed to be up.
+2. **Directory group creation (`tasks/ipa-groups.yml`):**
+   * Iterates over `ipa_users_group_list` and invokes `freeipa.ansible_freeipa.ipagroup` (`ipaapi_context: server`) to ensure every named group (`wheel`, `docker`, `libvirt`, or custom team groups) exists before user memberships are attached.
+3. **Human & technical service account provisioning (`tasks/ipa-users.yml`):**
+   * Iterates over `ipa_users_user_list` and invokes `freeipa.ansible_freeipa.ipauser` with smart defaults designed for both human operators and headless technical accounts:
+     ** `first` defaults to `'technical'` and `last` defaults to `'account'` when omitted, making service-account declarations concise.
+     ** `email` defaults to `<user.name>@<company_domain>` unless overridden via `user.mail`.
+     ** `passwordexpiration` is passed through when specified (or omitted for non-expiring service accounts).
+     ** `update_password` reads `user.password_policy | default('on_create')`, setting the initial password only at creation time unless `always` is requested explicitly.
+4. **Group membership binding (`tasks/ipa-user-groups.yml`):**
+   * Unions `user.groups` (list of supplementary groups such as `['wheel', 'docker', 'libvirt']`) with optional singular `user.group` and invokes `freeipa.ansible_freeipa.ipagroup` (`action: member`) to ensure the user is enrolled in every declared group.

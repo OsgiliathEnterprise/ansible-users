@@ -1,0 +1,1 @@
+**Declaratively provisions FreeIPA directory groups, human operators, and technical service accounts (`tcharl.ansible_users`)** on `ipaservers` (`idm`) — granting fleet-wide single sign-on, Kerberos principals, and centralized privilege memberships (`wheel`, `docker`, `libvirt`) from `ipa_users_group_list` and `ipa_users_user_list`.

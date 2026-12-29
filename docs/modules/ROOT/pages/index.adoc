@@ -1,0 +1,45 @@
+= Directory Users & Groups (`tcharl.ansible_users`)
+:description: Declarative FreeIPA user accounts, technical service accounts, SSH public keys, and privileged POSIX groups (wheel, docker, libvirt) on Osgiliath.
+:keywords: ansible freeipa users, ipa_users_user_list, ipa_users_group_list, freeipa wheel docker libvirt, freeipa service account, tcharl.ansible_users
+
+[.lead]
+include::partial$pitch.adoc[]
+
+== Why — Value & Lifecycle Position
+
+* **One POSIX & Kerberos identity across every VM, bare-metal server, and SBC (`Step 2.3`):** Eliminates drifting per-machine `/etc/passwd` and `/etc/group` entries while keeping the Phase-1 local bootstrap user (`tcharl.ansible_localuser`) strictly for break-glass hypervisor recovery.
+* **Runs immediately after `tcharl.freeipa_server` (`2.2` → `2.3`):** Populates groups (`wheel`, `docker`, `libvirt`) and user/service principals on `idm` so that as soon as xref:securehost::index.adoc[FreeIPA Host Enrollment] joins the fleet (`2.4`), SSSD resolves UIDs, GIDs, `sudo` privileges, Kerberos tickets, and SSH public keys everywhere.
+* Rationale: xref:why/explanation/single-directory-identity.adoc[Single Fleet Identity & Privileged Groups].
+
+== What — Illustrated Architecture
+
+image::architecture.svg[tcharl.ansible_users declarative FreeIPA group and user reconciliation pipeline]
+
+`tcharl.ansible_users` runs directly on `ipaservers` (`ipaapi_context: server`), reconciling `ipa_users_group_list` first via `freeipa.ansible_freeipa.ipagroup` and then creating human and technical accounts from `ipa_users_user_list` via `freeipa.ansible_freeipa.ipauser` with safe `on_create` password semantics. See xref:what/explanation/ipa-users-and-groups-reconciliation.adoc[FreeIPA User, Service Account & Group Reconciliation].
+
+== How — Quick Usage & Configuration
+
+[source,yaml]
+----
+# ansible/inventories/configure-vms/group_vars/ipaservers/vars.yml
+ipa_users_group_list:
+  - name: wheel
+  - name: docker
+  - name: libvirt
+
+ipa_users_user_list:
+  - name: <ipa-user>
+    first: "<First>"
+    last: "<Last>"
+    pwd: "{{ vault_ipa_user_initial_password }}"
+    password_policy: on_create
+    groups:
+      - wheel
+      - docker
+      - libvirt
+----
+
+* Operator guide: xref:how/how-to/manage-users-groups-and-ssh-keys-admin.adoc[Manage FreeIPA users, service accounts, groups, and SSH keys]
+* End-user login & `sudo`: xref:securehost::how/how-to/authenticate-and-elevate-privileges-user.adoc[Authenticate and elevate privileges with FreeIPA]
+* Variables & list schemas: xref:how/reference/role-variables.adoc[Role variables reference]
+* Full index: xref:toc.adoc[Fragment Table of Contents]

@@ -1,0 +1,88 @@
+= Role Variables Reference (`tcharl.ansible_users`)
+:description: Default configuration variables and user/group dictionary schemas for tcharl.ansible_users.
+
+[.lead]
+Default variables defined in `ansible/roles/tcharl.ansible_users/defaults/main.yml`, followed by the inventory dictionary schemas for `ipa_users_group_list` and `ipa_users_user_list`.
+
+== Role Default Variables (`defaults/main.yml`)
+
+// BEGIN AUTO-GENERATED: variables:tcharl.ansible_users -- do not edit between markers
+[cols="2,2,3",options="header"]
+|===
+|Variable |Default |Comment
+
+|`system_user_default_create_home` |`no` |defaults file for hostusers
+|`system_user_default_home` |`"/"` |-
+|`idm_group` |`'ipaservers'` |do not change: convention from the ip roles
+|`ipapython_version` |`4.9.12` |to remove after ipa update
+|`company_domain` |`"osgiliath.test"` |That server's hostname will be should ipa."{{ company_domain }}"
+|`company_realm_password` |`'123ADMin'` |-
+|`company_ad_password` |`'123ADmPass'` |-
+|`standalone_role` |`True` |-
+|===
+// END AUTO-GENERATED
+
+== Inventory List Schemas (`group_vars/ipaservers`)
+
+=== `ipa_users_group_list` Item Fields
+
+[cols="1,1,3",options="header"]
+|===
+|Field |Required |Description
+
+|`name`
+|Yes
+|FreeIPA POSIX group name created on `idm` (for example `wheel`, `docker`, `libvirt`, or custom team groups).
+|===
+
+=== `ipa_users_user_list` Item Fields
+
+[cols="2,1,2,3",options="header"]
+|===
+|Field |Required |Default |Description
+
+|`name`
+|Yes
+|`'Technical account'`
+|FreeIPA login (`uid`) and Kerberos principal name (`<name>@<REALM>`).
+
+|`pwd`
+|Yes
+|-
+|Initial password (store in Ansible Vault).
+
+|`first`
+|No
+|`'technical'`
+|Given name (`givenname`); omit for technical/service accounts.
+
+|`last`
+|No
+|`'account'`
+|Surname (`sn`); omit for technical/service accounts.
+
+|`mail`
+|No
+|`<name>@<company_domain>`
+|User email address stored on the FreeIPA entry.
+
+|`password_policy`
+|No
+|`'on_create'`
+|Passed to `ipauser` `update_password` (`on_create` preserves user-rotated passwords; `always` enforces the vaulted password on every run).
+
+|`passwordexpiration`
+|No
+|_omitted_
+|Optional expiration timestamp (`YYYY-MM-DD HH:MM:SS`).
+
+|`group`
+|No
+|_omitted_
+|Optional single group name appended to `groups`.
+
+|`groups`
+|No
+|`[]`
+|List of FreeIPA groups to enroll the user into (such as `['wheel', 'docker', 'libvirt']`).
+|===
